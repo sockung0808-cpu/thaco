@@ -1,0 +1,128 @@
+[
+  {
+    "id": 1,
+    "ma_may": "CRG 057",
+    "loai_may": "CANON 226dw",
+    "van_phong_xi_nghiep": "vp bp1",
+    "ip": "10.10.100.251",
+    "ngay_bao_tri": "2026-04-13",
+    "trang_thai": "Ho?t d?ng"
+  },
+  {
+    "id": 2,
+    "ma_may": "CRG 070",
+    "loai_may": "CANON 246dw",
+    "van_phong_xi_nghiep": "VP 55",
+    "ip": "10.10.100.23",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 3,
+    "ma_may": "CRG 70",
+    "loai_may": "CANON 246dw",
+    "van_phong_xi_nghiep": "VP KẾ TOÁN",
+    "ip": "10.10.100.19",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 4,
+    "ma_may": "070CRG",
+    "loai_may": "CANON 246dw",
+    "van_phong_xi_nghiep": "VP BP2",
+    "ip": "10.10.71.1",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 5,
+    "ma_may": "070",
+    "loai_may": "CANON 246dw",
+    "van_phong_xi_nghiep": "VP BP2",
+    "ip": "10.10.71.2",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 6,
+    "ma_may": "070CR",
+    "loai_may": "CANON 246dw",
+    "van_phong_xi_nghiep": "VP BP2",
+    "ip": "10.10.71.3",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 7,
+    "ma_may": "CRG070",
+    "loai_may": "CANON 246dw",
+    "van_phong_xi_nghiep": "VP ERC",
+    "ip": "10.10.101.2",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 8,
+    "ma_may": "CR070",
+    "loai_may": "CANON 226dw",
+    "van_phong_xi_nghiep": "VP bp3",
+    "ip": "10.10.101...",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 9,
+    "ma_may": "CRG HP",
+    "loai_may": "HP M227",
+    "van_phong_xi_nghiep": "VP KẾ TOÁN",
+    "ip": "10.10.100.233",
+    "ngay_bao_tri": "2026-04-15",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 10,
+    "ma_may": "HP CRG",
+    "loai_may": "HP M227",
+    "van_phong_xi_nghiep": "VP ERC",
+    "ip": "10.10.101.2",
+    "ngay_bao_tri": "2026-04-15",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 11,
+    "ma_may": "CRG057",
+    "loai_may": "CANON 226dw",
+    "van_phong_xi_nghiep": "KHO BP1",
+    "ip": "10.10.100???",
+    "ngay_bao_tri": "2026-04-14",
+    "trang_thai": "Hỏng"
+  },
+  {
+    "id": 12,
+    "ma_may": "HPCRG",
+    "loai_may": "HP M227",
+    "van_phong_xi_nghiep": "KHO BP1",
+    "ip": "10.10.100.13",
+    "ngay_bao_tri": "2026-04-15",
+    "trang_thai": "Đang bảo trì"
+  },
+  {
+    "id": 13,
+    "ma_may": "057RR",
+    "loai_may": "CANON 226dw",
+    "van_phong_xi_nghiep": "máy sự kiện",
+    "ip": "10.10.101.3",
+    "ngay_bao_tri": "2026-04-08",
+    "trang_thai": "Hoạt động"
+  },
+  {
+    "id": 14,
+    "ma_may": "grcHP",
+    "loai_may": "HP M227",
+    "van_phong_xi_nghiep": "KHO IT55",
+    "ip": "????????????",
+    "ngay_bao_tri": "2026-04-20",
+    "trang_thai": "Ngừng sử dụng"
+  }
+]
