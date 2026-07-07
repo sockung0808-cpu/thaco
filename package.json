@@ -1,0 +1,16 @@
+{
+  "name": "dasboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quản lý máy in — dashboard frontend + API backend",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend/frontend",
+    "start:backend": "npm start --prefix backend",
+    "start:frontend": "npm start --prefix frontend/frontend",
+    "build": "npm run build --prefix frontend/frontend",
+    "dev": "npm run start:backend"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
