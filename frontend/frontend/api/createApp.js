@@ -1,293 +1,454 @@
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-const fs = require('fs').promises;
+const express = require("express");
+const cors = require("cors");
+const supabase = require("./supabase");
 
-function createApp(options = {}) {
-  const dataDir = options.dataDir || path.join(__dirname, 'data');
-  const DATA_FILE = path.join(dataDir, 'printers.json');
-  const INK_FILE = path.join(dataDir, 'ink-records.json');
-
+function createApp() {
   const app = express();
+
   app.use(cors());
   app.use(express.json());
 
-  function normalizePrinterRecord(p) {
-    const n = { ...p };
-    let touched = false;
-    if (Object.prototype.hasOwnProperty.call(n, 'thoi_gian_thay_muc')) {
-      delete n.thoi_gian_thay_muc;
-      touched = true;
-    }
-    if (!Object.prototype.hasOwnProperty.call(n, 'van_phong_xi_nghiep') || n.van_phong_xi_nghiep == null) {
-      n.van_phong_xi_nghiep = '';
-      touched = true;
-    } else {
-      n.van_phong_xi_nghiep = String(n.van_phong_xi_nghiep);
-    }
-    if (!Object.prototype.hasOwnProperty.call(n, 'ip') || n.ip == null) {
-      n.ip = '';
-      touched = true;
-    } else {
-      n.ip = String(n.ip);
-    }
-    return { record: n, touched };
-  }
+  // ===========================
+  // PRINTERS
+  // ===========================
 
   async function readPrinters() {
-    try {
-      const buf = await fs.readFile(DATA_FILE, 'utf8');
-      const data = JSON.parse(buf);
-      const list = Array.isArray(data) ? data : [];
-      let dirty = false;
-      const normalized = list.map((p) => {
-        const { record, touched } = normalizePrinterRecord(p);
-        if (touched) dirty = true;
-        return record;
-      });
-      if (dirty) await writePrinters(normalized);
-      return normalized;
-    } catch (e) {
-      if (e.code === 'ENOENT') return [];
-      throw e;
-    }
+    const { data, error } = await supabase
+      .from("printers")
+      .select("*")
+      .order("id", { ascending: true });
+
+    if (error) throw error;
+    return data || [];
   }
 
-  async function writePrinters(list) {
-    await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-    await fs.writeFile(DATA_FILE, JSON.stringify(list, null, 2), 'utf8');
+  async function createPrinter(record) {
+    const { data, error } = await supabase
+      .from("printers")
+      .insert([record])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  async function updatePrinter(id, record) {
+    const { data, error } = await supabase
+      .from("printers")
+      .update(record)
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  async function deletePrinter(id) {
+    const { error } = await supabase
+      .from("printers")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+    return true;
+  }
+
+  // ===========================
+  // INK RECORDS
+  // ===========================
+
+  async function readInkRecords() {
+    const { data, error } = await supabase
+      .from("ink_records")
+      .select("*")
+      .order("id", { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createInkRecord(record) {
+    const { data, error } = await supabase
+      .from("ink_records")
+      .insert([record])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  async function updateInkRecord(id, record) {
+    const { data, error } = await supabase
+      .from("ink_records")
+      .update(record)
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  async function deleteInkRecord(id) {
+    const { error } = await supabase
+      .from("ink_records")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+    return true;
   }
 
   function normalizeInkSoLuong(raw) {
-    if (raw === '' || raw === undefined || raw === null) return 1;
-    const n = typeof raw === 'number' ? raw : parseInt(String(raw).trim(), 10);
+    if (raw === "" || raw === undefined || raw === null) return 1;
+    const n =
+      typeof raw === "number"
+        ? raw
+        : parseInt(String(raw).trim(), 10);
+
     if (!Number.isFinite(n) || n < 1) return 1;
     return Math.floor(n);
   }
-
-  async function readInkRecords() {
-    try {
-      const buf = await fs.readFile(INK_FILE, 'utf8');
-      const data = JSON.parse(buf);
-      const list = Array.isArray(data) ? data : [];
-      let dirty = false;
-      const normalized = list.map((r) => {
-        const n = { ...r };
-        if (!Object.prototype.hasOwnProperty.call(n, 'so_luong')) {
-          n.so_luong = 1;
-          dirty = true;
-        } else {
-          const v = normalizeInkSoLuong(n.so_luong);
-          if (v !== n.so_luong) dirty = true;
-          n.so_luong = v;
-        }
-        return n;
-      });
-      if (dirty) await writeInkRecords(normalized);
-      return normalized;
-    } catch (e) {
-      if (e.code === 'ENOENT') return [];
-      throw e;
-    }
-  }
-
-  function inkSoLuongFromBody(body) {
-    const raw = body.so_luong;
-    if (raw === '' || raw === undefined || raw === null) return null;
-    const n = typeof raw === 'number' ? raw : parseInt(String(raw).trim(), 10);
-    if (!Number.isFinite(n) || n < 1 || !Number.isInteger(n)) return null;
-    return n;
-  }
-
-  async function writeInkRecords(list) {
-    await fs.mkdir(path.dirname(INK_FILE), { recursive: true });
-    await fs.writeFile(INK_FILE, JSON.stringify(list, null, 2), 'utf8');
-  }
-
   function validatePrinter(body) {
-    const { ma_may, loai_may, ngay_bao_tri, trang_thai, van_phong_xi_nghiep } = body;
-    if (!ma_may || !String(ma_may).trim()) return 'Thiếu mã máy';
-    if (!loai_may || !String(loai_may).trim()) return 'Thiếu loại máy';
-    if (!van_phong_xi_nghiep || !String(van_phong_xi_nghiep).trim()) {
-      return 'Thiếu văn phòng/xí nghiệp';
-    }
-    if (!ngay_bao_tri) return 'Thiếu ngày bảo trì';
-    if (!trang_thai || !String(trang_thai).trim()) return 'Thiếu trạng thái';
+    const {
+      ma_may,
+      loai_may,
+      van_phong_xi_nghiep,
+      ngay_bao_tri,
+      trang_thai
+    } = body;
+  
+    if (!ma_may || !String(ma_may).trim())
+      return "Thiếu mã máy";
+  
+    if (!loai_may || !String(loai_may).trim())
+      return "Thiếu loại máy";
+  
+    if (
+      !van_phong_xi_nghiep ||
+      !String(van_phong_xi_nghiep).trim()
+    )
+      return "Thiếu văn phòng/xí nghiệp";
+  
+    if (!ngay_bao_tri)
+      return "Thiếu ngày bảo trì";
+  
+    if (!trang_thai || !String(trang_thai).trim())
+      return "Thiếu trạng thái";
+  
     return null;
   }
-
+  
   function validateInkRecord(body) {
-    const { van_phong_xi_nghiep, thoi_gian_thay, thoi_gian_nhan_muc_moi } = body;
-    if (!van_phong_xi_nghiep || !String(van_phong_xi_nghiep).trim()) {
-      return 'Thiếu văn phòng/xí nghiệp';
-    }
-    if (!thoi_gian_thay || !String(thoi_gian_thay).trim()) return 'Thiếu thời gian thay mực';
-    if (!thoi_gian_nhan_muc_moi || !String(thoi_gian_nhan_muc_moi).trim()) {
-      return 'Thiếu thời gian nhận mực mới';
-    }
-    if (inkSoLuongFromBody(body) == null) return 'Số lượng phải là số nguyên dương';
+    const {
+      van_phong_xi_nghiep,
+      thoi_gian_thay,
+      thoi_gian_nhan_muc_moi
+    } = body;
+  
+    if (
+      !van_phong_xi_nghiep ||
+      !String(van_phong_xi_nghiep).trim()
+    )
+      return "Thiếu văn phòng/xí nghiệp";
+  
+    if (!thoi_gian_thay)
+      return "Thiếu thời gian thay mực";
+  
+    if (!thoi_gian_nhan_muc_moi)
+      return "Thiếu thời gian nhận mực mới";
+  
+    if (normalizeInkSoLuong(body.so_luong) < 1)
+      return "Số lượng không hợp lệ";
+  
     return null;
   }
-
-  app.get('/api/printers', async (req, res) => {
+  
+  //
+  // PRINTER API
+  //
+  
+  app.get("/api/printers", async (req, res) => {
     try {
+  
       const list = await readPrinters();
-      res.json([...list].sort((a, b) => a.id - b.id));
+  
+      res.json(list);
+  
     } catch (err) {
+  
       console.error(err);
-      res.status(500).json({ error: 'Không đọc được dữ liệu' });
+  
+      res.status(500).json({
+        error: err.message
+      });
+  
     }
   });
-
-  app.post('/api/printers', async (req, res) => {
+  
+  app.post("/api/printers", async (req, res) => {
+  
     const err = validatePrinter(req.body);
-    if (err) return res.status(400).json({ error: err });
+  
+    if (err)
+      return res.status(400).json({ error: err });
+  
     try {
-      const list = await readPrinters();
-      const ma = String(req.body.ma_may).trim();
-      if (list.some((p) => p.ma_may === ma)) {
-        return res.status(409).json({ error: 'Mã máy đã tồn tại' });
-      }
-      const id = list.length ? Math.max(...list.map((p) => p.id)) + 1 : 1;
-      const row = {
-        id,
-        ma_may: ma,
-        loai_may: String(req.body.loai_may).trim(),
-        van_phong_xi_nghiep: String(req.body.van_phong_xi_nghiep).trim(),
-        ip: req.body.ip != null ? String(req.body.ip).trim() : '',
+  
+      const printer = {
+        ma_may: req.body.ma_may.trim(),
+        loai_may: req.body.loai_may.trim(),
+        van_phong_xi_nghiep:
+          req.body.van_phong_xi_nghiep.trim(),
+        ip: req.body.ip || "",
         ngay_bao_tri: req.body.ngay_bao_tri,
-        trang_thai: String(req.body.trang_thai).trim(),
+        trang_thai: req.body.trang_thai
       };
-      list.push(row);
-      await writePrinters(list);
+  
+      const row = await createPrinter(printer);
+  
       res.status(201).json(row);
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: 'Lỗi lưu dữ liệu' });
-    }
-  });
-
-  app.put('/api/printers/:id', async (req, res) => {
-    const err = validatePrinter(req.body);
-    if (err) return res.status(400).json({ error: err });
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID không hợp lệ' });
-    try {
-      const list = await readPrinters();
-      const idx = list.findIndex((p) => Number(p.id) === id);
-      if (idx === -1) return res.status(404).json({ error: 'Không tìm thấy' });
-      const ma = String(req.body.ma_may).trim();
-      if (list.some((p, i) => p.ma_may === ma && i !== idx)) {
-        return res.status(409).json({ error: 'Mã máy đã tồn tại' });
-      }
-      list[idx] = {
-        id,
-        ma_may: ma,
-        loai_may: String(req.body.loai_may).trim(),
-        van_phong_xi_nghiep: String(req.body.van_phong_xi_nghiep).trim(),
-        ip: req.body.ip != null ? String(req.body.ip).trim() : '',
-        ngay_bao_tri: req.body.ngay_bao_tri,
-        trang_thai: String(req.body.trang_thai).trim(),
-      };
-      await writePrinters(list);
-      res.json(list[idx]);
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: 'Lỗi cập nhật' });
-    }
-  });
-
-  app.delete('/api/printers/:id', async (req, res) => {
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID không hợp lệ' });
-    try {
-      const list = await readPrinters();
-      const next = list.filter((p) => Number(p.id) !== id);
-      if (next.length === list.length) return res.status(404).json({ error: 'Không tìm thấy' });
-      await writePrinters(next);
-      res.status(204).end();
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: 'Lỗi xóa' });
-    }
-  });
-
-  app.get('/api/ink-records', async (req, res) => {
-    try {
-      const list = await readInkRecords();
-      res.json([...list].sort((a, b) => b.id - a.id));
+  
     } catch (err) {
+  
       console.error(err);
-      res.status(500).json({ error: 'Không đọc được dữ liệu thay mực' });
+  
+      res.status(500).json({
+        error: err.message
+      });
+  
     }
+  
   });
+  app.put("/api/printers/:id", async (req, res) => {
 
-  app.post('/api/ink-records', async (req, res) => {
-    const err = validateInkRecord(req.body);
-    if (err) return res.status(400).json({ error: err });
-    try {
-      const list = await readInkRecords();
-      const id = list.length ? Math.max(...list.map((r) => r.id)) + 1 : 1;
-      const row = {
-        id,
-        van_phong_xi_nghiep: String(req.body.van_phong_xi_nghiep).trim(),
-        thoi_gian_thay: String(req.body.thoi_gian_thay).trim(),
-        thoi_gian_nhan_muc_moi: String(req.body.thoi_gian_nhan_muc_moi).trim(),
-        so_luong: inkSoLuongFromBody(req.body),
-      };
-      list.push(row);
-      await writeInkRecords(list);
-      res.status(201).json(row);
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: 'Lỗi lưu bản ghi thay mực' });
+    const err = validatePrinter(req.body);
+  
+    if (err) {
+      return res.status(400).json({
+        error: err
+      });
     }
-  });
-
-  app.put('/api/ink-records/:id', async (req, res) => {
-    const err = validateInkRecord(req.body);
-    if (err) return res.status(400).json({ error: err });
+  
     const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID không hợp lệ' });
-    try {
-      const list = await readInkRecords();
-      const idx = list.findIndex((r) => Number(r.id) === id);
-      if (idx === -1) return res.status(404).json({ error: 'Không tìm thấy' });
-      list[idx] = {
-        id,
-        van_phong_xi_nghiep: String(req.body.van_phong_xi_nghiep).trim(),
-        thoi_gian_thay: String(req.body.thoi_gian_thay).trim(),
-        thoi_gian_nhan_muc_moi: String(req.body.thoi_gian_nhan_muc_moi).trim(),
-        so_luong: inkSoLuongFromBody(req.body),
-      };
-      await writeInkRecords(list);
-      res.json(list[idx]);
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: 'Lỗi cập nhật thay mực' });
+  
+    if (Number.isNaN(id)) {
+      return res.status(400).json({
+        error: "ID không hợp lệ"
+      });
     }
-  });
-
-  app.delete('/api/ink-records/:id', async (req, res) => {
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID không hợp lệ' });
+  
     try {
-      const list = await readInkRecords();
-      const next = list.filter((r) => Number(r.id) !== id);
-      if (next.length === list.length) return res.status(404).json({ error: 'Không tìm thấy' });
-      await writeInkRecords(next);
+  
+      const printer = {
+        ma_may: req.body.ma_may.trim(),
+        loai_may: req.body.loai_may.trim(),
+        van_phong_xi_nghiep:
+          req.body.van_phong_xi_nghiep.trim(),
+        ip: req.body.ip || "",
+        ngay_bao_tri: req.body.ngay_bao_tri,
+        trang_thai: req.body.trang_thai
+      };
+  
+      const row = await updatePrinter(id, printer);
+  
+      res.json(row);
+  
+    } catch (err) {
+  
+      console.error(err);
+  
+      res.status(500).json({
+        error: err.message
+      });
+  
+    }
+  
+  });
+  
+  
+  app.delete("/api/printers/:id", async (req, res) => {
+  
+    const id = Number(req.params.id);
+  
+    if (Number.isNaN(id)) {
+      return res.status(400).json({
+        error: "ID không hợp lệ"
+      });
+    }
+  
+    try {
+  
+      await deletePrinter(id);
+  
       res.status(204).end();
-    } catch (e) {
-      console.error(e);
-      res.status(500).json({ error: 'Lỗi xóa' });
+  
+    } catch (err) {
+  
+      console.error(err);
+  
+      res.status(500).json({
+        error: err.message
+      });
+  
     }
+  
   });
+  //
+// ============================
+// INK RECORDS API
+// ============================
+//
 
-  app.get('/health', (req, res) => {
-    res.status(200).json({ ok: true });
-  });
+app.get("/api/ink-records", async (req, res) => {
 
-  return app;
+  try {
+
+    const list = await readInkRecords();
+
+    res.json(list);
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: err.message
+    });
+
+  }
+
+});
+
+
+app.post("/api/ink-records", async (req, res) => {
+
+  const err = validateInkRecord(req.body);
+
+  if (err) {
+    return res.status(400).json({
+      error: err
+    });
+  }
+
+  try {
+
+    const row = await createInkRecord({
+
+      van_phong_xi_nghiep:
+        req.body.van_phong_xi_nghiep,
+
+      thoi_gian_thay:
+        req.body.thoi_gian_thay,
+
+      thoi_gian_nhan_muc:
+        req.body.thoi_gian_nhan_muc_moi,
+
+      so_luong:
+        normalizeInkSoLuong(req.body.so_luong)
+
+    });
+
+    res.status(201).json(row);
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: err.message
+    });
+
+  }
+
+});
+
+
+app.put("/api/ink-records/:id", async (req, res) => {
+
+  const err = validateInkRecord(req.body);
+
+  if (err) {
+    return res.status(400).json({
+      error: err
+    });
+  }
+
+  const id = Number(req.params.id);
+
+  if (Number.isNaN(id)) {
+    return res.status(400).json({
+      error: "ID không hợp lệ"
+    });
+  }
+
+  try {
+
+    const row = await updateInkRecord(id, {
+
+      van_phong_xi_nghiep:
+        req.body.van_phong_xi_nghiep,
+
+      thoi_gian_thay:
+        req.body.thoi_gian_thay,
+
+      thoi_gian_nhan_muc:
+        req.body.thoi_gian_nhan_muc_moi,
+
+      so_luong:
+        normalizeInkSoLuong(req.body.so_luong)
+
+    });
+
+    res.json(row);
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: err.message
+    });
+
+  }
+
+});
+
+
+app.delete("/api/ink-records/:id", async (req, res) => {
+
+  const id = Number(req.params.id);
+
+  if (Number.isNaN(id)) {
+    return res.status(400).json({
+      error: "ID không hợp lệ"
+    });
+  }
+
+  try {
+
+    await deleteInkRecord(id);
+
+    res.status(204).end();
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      error: err.message
+    });
+
+  }
+
+});
+
+
+return app;
+
 }
 
 module.exports = createApp;
