@@ -3,7 +3,7 @@
     "id": 1,
     "ma_may": "CRG 057",
     "loai_may": "CANON 226dw",
-    "van_phong_xi_nghiep": "vp bp1",
+    "van_phong_xi_nghiep": "KHO BP1",
     "ip": "10.10.100.251",
     "ngay_bao_tri": "2026-04-13",
     "trang_thai": "Ho?t d?ng"
@@ -124,5 +124,14 @@
     "ip": "????????????",
     "ngay_bao_tri": "2026-04-20",
     "trang_thai": "Ngừng sử dụng"
+  },
+  {
+    "id": 15,
+    "ma_may": "test01",
+    "loai_may": "canon test01",
+    "van_phong_xi_nghiep": "vp test",
+    "ip": "192.168.1.200",
+    "ngay_bao_tri": "2026-07-07",
+    "trang_thai": "Hoạt động"
   }
 ]
